@@ -1,0 +1,72 @@
+<template>
+  <lightning-quick-action-panel header="Manager Decision">
+    <div class="slds-p-around_medium">
+      <p>Review this leave request and choose an action.</p>
+
+      <template if:true={isRejecting}>
+        <div class="slds-m-top_medium">
+          <lightning-textarea
+            label="Manager Comment"
+            value={managerComment}
+            onchange={handleCommentChange}
+            required
+            placeholder="Enter reason for rejection"
+          >
+          </lightning-textarea>
+        </div>
+      </template>
+    </div>
+
+    <div slot="footer">
+      <template if:false={isRejecting}>
+        <lightning-button
+          label="Cancel"
+          onclick={handleCancel}
+          disabled={isLoading}
+        >
+        </lightning-button>
+
+        <lightning-button
+          label="Reject"
+          variant="destructive"
+          onclick={handleShowReject}
+          disabled={isLoading}
+          class="slds-m-left_small"
+        >
+        </lightning-button>
+
+        <lightning-button
+          label="Approve"
+          variant="brand"
+          onclick={handleApprove}
+          disabled={isLoading}
+          class="slds-m-left_small"
+        >
+        </lightning-button>
+      </template>
+
+      <template if:true={isRejecting}>
+        <lightning-button
+          label="Back"
+          onclick={handleBack}
+          disabled={isLoading}
+        >
+        </lightning-button>
+
+        <lightning-button
+          label="Confirm Rejection"
+          variant="destructive"
+          onclick={handleReject}
+          disabled={isLoading}
+          class="slds-m-left_small"
+        >
+        </lightning-button>
+      </template>
+    </div>
+
+    <template if:true={isLoading}>
+      <lightning-spinner alternative-text="Processing request" size="medium">
+      </lightning-spinner>
+    </template>
+  </lightning-quick-action-panel>
+</template>

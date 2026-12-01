@@ -1,0 +1,93 @@
+
+<template>
+    <lightning-card title="My Leave Dashboard" icon-name="standard:employee">
+        <div class="dashboard-container">
+
+            <template lwc:if={isLoading}>
+                <lightning-spinner
+                    alternative-text="Loading leave dashboard"
+                    size="medium">
+                </lightning-spinner>
+            </template>
+
+            <template lwc:if={error}>
+                <div class="slds-notify slds-notify_alert slds-alert_error">
+                    {errorMessage}
+                </div>
+            </template>
+
+            <template lwc:if={dashboard}>
+                <!-- Employee Information -->
+                <div class="employee-header">
+                    <div>
+                        <h2>{dashboard.employee.Name}</h2>
+                        <p>Employee Code: {dashboard.employee.Employee_Code__c}</p>
+                    </div>
+
+                    <lightning-button
+                        label="Refresh"
+                        icon-name="utility:refresh"
+                        onclick={handleRefresh}>
+                    </lightning-button>
+                </div>
+
+                <!-- Leave Balance Cards -->
+                <h2 class="section-heading">My Leave Balance</h2>
+
+                <div class="balance-grid">
+                    <div class="balance-card casual">
+                        <p>Casual Leave</p>
+                        <h2>{casualBalance}</h2>
+                        <span>Available entitlement</span>
+                    </div>
+
+                    <div class="balance-card sick">
+                        <p>Sick Leave</p>
+                        <h2>{sickBalance}</h2>
+                        <span>Available entitlement</span>
+                    </div>
+
+                    <div class="balance-card annual">
+                        <p>Annual Leave</p>
+                        <h2>{annualBalance}</h2>
+                        <span>Available entitlement</span>
+                    </div>
+
+                    <div class="balance-card remaining">
+                        <p>Remaining Leave</p>
+                        <h2>{remainingBalance}</h2>
+                        <span>Total remaining days</span>
+                    </div>
+                </div>
+
+                <!-- Leave History -->
+                <div class="history-header">
+                    <h2 class="section-heading">My Leave History</h2>
+
+                    <lightning-combobox
+                        name="statusFilter"
+                        label="Filter by Status"
+                        value={selectedStatus}
+                        options={statusOptions}
+                        onchange={handleStatusChange}>
+                    </lightning-combobox>
+                </div>
+
+                <template lwc:if={hasLeaveRequests}>
+                    <lightning-datatable
+                        key-field="Id"
+                        data={filteredRequests}
+                        columns={columns}
+                        hide-checkbox-column>
+                    </lightning-datatable>
+                </template>
+
+                <template lwc:else>
+                    <div class="empty-state">
+                        No leave requests found.
+                    </div>
+                </template>
+            </template>
+        </div>
+    </lightning-card>
+</template>

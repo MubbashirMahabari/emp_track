@@ -8,31 +8,21 @@
     <valueSet>
         <restricted>true</restricted>
         <valueSetDefinition>
-            <sorted>true</sorted>
+            <sorted>false</sorted>
             <value>
                 <fullName>Casual Leave</fullName>
                 <default>false</default>
                 <label>Casual Leave</label>
             </value>
             <value>
-                <fullName>Emergency Leave</fullName>
+                <fullName>Annual Leave</fullName>
                 <default>false</default>
-                <label>Emergency Leave</label>
+                <label>Annual Leave</label>
             </value>
             <value>
                 <fullName>Sick Leave</fullName>
                 <default>false</default>
                 <label>Sick Leave</label>
-            </value>
-            <value>
-                <fullName>Unpaid Leave</fullName>
-                <default>false</default>
-                <label>Unpaid Leave</label>
-            </value>
-            <value>
-                <fullName>Work From Home</fullName>
-                <default>false</default>
-                <label>Work From Home</label>
             </value>
         </valueSetDefinition>
     </valueSet>

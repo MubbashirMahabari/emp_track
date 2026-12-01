@@ -1,3 +1,4 @@
+
 trigger LeaveBalanceSharingTrigger on Leave_Balance__c (after insert) {
 
     Set<Id> employeeIds = new Set<Id>();
@@ -12,7 +13,7 @@ trigger LeaveBalanceSharingTrigger on Leave_Balance__c (after insert) {
         return;
     }
 
-    // Retrieve the assigned managers for all employees.
+    // 1. Retrieve assigned managers.
     Map<Id, Employee__c> employeesById =
         new Map<Id, Employee__c>([
             SELECT Id, Manager__c
@@ -33,72 +34,80 @@ trigger LeaveBalanceSharingTrigger on Leave_Balance__c (after insert) {
         }
     }
 
-    if (balanceIds.isEmpty()) {
-        return;
-    }
+    // 2. Existing manager-sharing logic.
+    if (!balanceIds.isEmpty()) {
 
-    // Find existing custom manager shares.
-    List<Leave_Balance__Share> existingShares = [
-        SELECT Id, ParentId, UserOrGroupId, AccessLevel
-        FROM Leave_Balance__Share
-        WHERE ParentId IN :balanceIds
-        AND UserOrGroupId IN :managerIds
-        AND RowCause =
-            :Schema.Leave_Balance__Share.RowCause.Manager_Access__c
-    ];
+        List<Leave_Balance__Share> existingShares = [
+            SELECT Id, ParentId, UserOrGroupId, AccessLevel
+            FROM Leave_Balance__Share
+            WHERE ParentId IN :balanceIds
+            AND UserOrGroupId IN :managerIds
+            AND RowCause =
+                :Schema.Leave_Balance__Share.RowCause.Manager_Access__c
+        ];
 
-    Set<String> existingShareKeys = new Set<String>();
+        Set<String> existingShareKeys = new Set<String>();
 
-    List<Leave_Balance__Share> sharesToUpdate =
-        new List<Leave_Balance__Share>();
+        List<Leave_Balance__Share> sharesToUpdate =
+            new List<Leave_Balance__Share>();
 
-    for (Leave_Balance__Share existingShare : existingShares) {
+        for (Leave_Balance__Share existingShare : existingShares) {
 
-        String shareKey =
-            String.valueOf(existingShare.ParentId) + '-' +
-            String.valueOf(existingShare.UserOrGroupId);
+            String shareKey =
+                String.valueOf(existingShare.ParentId) + '-' +
+                String.valueOf(existingShare.UserOrGroupId);
 
-        existingShareKeys.add(shareKey);
+            existingShareKeys.add(shareKey);
 
-        if (existingShare.AccessLevel != 'Read') {
-            existingShare.AccessLevel = 'Read';
-            sharesToUpdate.add(existingShare);
+            if (existingShare.AccessLevel != 'Read') {
+                existingShare.AccessLevel = 'Read';
+                sharesToUpdate.add(existingShare);
+            }
+        }
+
+        List<Leave_Balance__Share> sharesToInsert =
+            new List<Leave_Balance__Share>();
+
+        for (Leave_Balance__c balance : Trigger.new) {
+
+            Employee__c employee =
+                employeesById.get(balance.Employee__c);
+
+            if (employee == null || employee.Manager__c == null) {
+                continue;
+            }
+
+            String shareKey =
+                String.valueOf(balance.Id) + '-' +
+                String.valueOf(employee.Manager__c);
+
+            if (!existingShareKeys.contains(shareKey)) {
+
+                sharesToInsert.add(new Leave_Balance__Share(
+                    ParentId = balance.Id,
+                    UserOrGroupId = employee.Manager__c,
+                    AccessLevel = 'Read',
+                    RowCause =
+                        Schema.Leave_Balance__Share.RowCause.Manager_Access__c
+                ));
+            }
+        }
+
+        if (!sharesToUpdate.isEmpty()) {
+            update sharesToUpdate;
+        }
+
+        if (!sharesToInsert.isEmpty()) {
+            insert sharesToInsert;
         }
     }
 
-    List<Leave_Balance__Share> sharesToInsert =
-        new List<Leave_Balance__Share>();
+    // 3. Employee self-sharing logic.
+    Map<Id, Id> employeeMap = new Map<Id, Id>();
 
-    for (Leave_Balance__c balance : Trigger.new) {
-
-        Employee__c employee =
-            employeesById.get(balance.Employee__c);
-
-        if (employee == null || employee.Manager__c == null) {
-            continue;
-        }
-
-        String shareKey =
-            String.valueOf(balance.Id) + '-' +
-            String.valueOf(employee.Manager__c);
-
-        if (!existingShareKeys.contains(shareKey)) {
-
-            sharesToInsert.add(new Leave_Balance__Share(
-                ParentId = balance.Id,
-                UserOrGroupId = employee.Manager__c,
-                AccessLevel = 'Read',
-                RowCause =
-                    Schema.Leave_Balance__Share.RowCause.Manager_Access__c
-            ));
-        }
+    for (Id employeeId : employeeIds) {
+        employeeMap.put(employeeId, null);
     }
 
-    if (!sharesToUpdate.isEmpty()) {
-        update sharesToUpdate;
-    }
-
-    if (!sharesToInsert.isEmpty()) {
-        insert sharesToInsert;
-    }
+    LeaveTrackerSharingService.syncEmployeeUserAccess(employeeMap);
 }
