@@ -1,8 +1,13 @@
 
 import { LightningElement, wire } from 'lwc';
 import { refreshApex } from '@salesforce/apex';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
+
 import getMyLeaveDashboard from
     '@salesforce/apex/EmployeeLeaveHistoryController.getMyLeaveDashboard';
+
+import submitLeaveRequest from
+    '@salesforce/apex/EmployeeLeaveHistoryController.submitLeaveRequest';
 
 const COLUMNS = [
     {
@@ -43,6 +48,21 @@ export default class EmployeeLeaveHistory extends LightningElement {
 
     selectedStatus = 'All';
     columns = COLUMNS;
+
+    // Apply Leave form state
+    isApplyLeaveModalOpen = false;
+    isSubmitting = false;
+
+    leaveType = '';
+    fromDate = '';
+    toDate = '';
+    reason = '';
+
+    leaveTypeOptions = [
+        { label: 'Casual Leave', value: 'Casual Leave' },
+        { label: 'Sick Leave', value: 'Sick Leave' },
+        { label: 'Annual Leave', value: 'Annual Leave' }
+    ];
 
     statusOptions = [
         { label: 'All', value: 'All' },
@@ -109,6 +129,119 @@ export default class EmployeeLeaveHistory extends LightningElement {
 
     handleStatusChange(event) {
         this.selectedStatus = event.detail.value;
+    }
+
+    // Open Apply Leave modal
+    openApplyLeaveModal() {
+        this.isApplyLeaveModalOpen = true;
+    }
+
+    // Close Apply Leave modal
+    closeApplyLeaveModal() {
+        if (this.isSubmitting) {
+            return;
+        }
+
+        this.isApplyLeaveModalOpen = false;
+        this.resetForm();
+    }
+
+    // Form input handlers
+    handleLeaveTypeChange(event) {
+        this.leaveType = event.detail.value;
+    }
+
+    handleFromDateChange(event) {
+        this.fromDate = event.target.value;
+    }
+
+    handleToDateChange(event) {
+        this.toDate = event.target.value;
+    }
+
+    handleReasonChange(event) {
+        this.reason = event.target.value;
+    }
+
+    // Submit leave request
+    async handleSubmitLeave() {
+
+        const inputs = [
+            ...this.template.querySelectorAll(
+                'lightning-combobox, lightning-input, lightning-textarea'
+            )
+        ].filter(input => input.name !== 'statusFilter');
+
+        const allValid = inputs.reduce((validSoFar, input) => {
+            input.reportValidity();
+            return validSoFar && input.checkValidity();
+        }, true);
+
+        if (!allValid) {
+            return;
+        }
+
+        if (this.fromDate > this.toDate) {
+            this.showToast(
+                'Invalid Dates',
+                'From Date cannot be later than To Date.',
+                'error'
+            );
+            return;
+        }
+
+        this.isSubmitting = true;
+
+        try {
+            await submitLeaveRequest({
+                leaveType: this.leaveType,
+                fromDate: this.fromDate,
+                toDate: this.toDate,
+                reason: this.reason
+            });
+
+            this.showToast(
+                'Success',
+                'Your leave request has been submitted successfully.',
+                'success'
+            );
+
+            this.isApplyLeaveModalOpen = false;
+            this.resetForm();
+
+            this.selectedStatus = 'All';
+
+            await refreshApex(this.wiredDashboardResult);
+
+        } catch (error) {
+            this.showToast(
+                'Submission Failed',
+                error?.body?.message ||
+                    'Unable to submit your leave request.',
+                'error'
+            );
+        } finally {
+            this.isSubmitting = false;
+        }
+    }
+
+    // Reset form values
+    resetForm() {
+        this.leaveType = '';
+        this.fromDate = '';
+        this.toDate = '';
+        this.reason = '';
+    }
+
+    // Show toast notification
+    showToast(title, message, variant) {
+        this.dispatchEvent(
+            new ShowToastEvent({
+                title,
+                message,
+                variant
+            })
+        );
     }
 
     async handleRefresh() {

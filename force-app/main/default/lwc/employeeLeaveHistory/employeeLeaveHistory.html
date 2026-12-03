@@ -24,11 +24,19 @@
                         <p>Employee Code: {dashboard.employee.Employee_Code__c}</p>
                     </div>
 
-                    <lightning-button
-                        label="Refresh"
-                        icon-name="utility:refresh"
-                        onclick={handleRefresh}>
-                    </lightning-button>
+                    <div class="header-actions">
+                        <lightning-button
+                            label="Apply Leave"
+                            variant="brand"
+                            onclick={openApplyLeaveModal}>
+                        </lightning-button>
+
+                        <lightning-button
+                            label="Refresh"
+                            icon-name="utility:refresh"
+                            onclick={handleRefresh}>
+                        </lightning-button>
+                    </div>
                 </div>
 
                 <!-- Leave Balance Cards -->
@@ -90,4 +98,93 @@
             </template>
         </div>
     </lightning-card>
+
+    <!-- Apply Leave Modal -->
+    <template lwc:if={isApplyLeaveModalOpen}>
+        <section
+            role="dialog"
+            tabindex="-1"
+            aria-modal="true"
+            aria-labelledby="apply-leave-heading"
+            class="slds-modal slds-fade-in-open">
+
+            <div class="slds-modal__container">
+
+                <header class="slds-modal__header">
+                    <lightning-button-icon
+                        icon-name="utility:close"
+                        alternative-text="Close"
+                        variant="bare-inverse"
+                        class="slds-modal__close"
+                        onclick={closeApplyLeaveModal}>
+                    </lightning-button-icon>
+
+                    <h2
+                        id="apply-leave-heading"
+                        class="slds-text-heading_medium">
+                        Apply for Leave
+                    </h2>
+                </header>
+
+                <div class="slds-modal__content slds-p-around_medium">
+
+                    <lightning-combobox
+                        name="leaveType"
+                        label="Leave Type"
+                        value={leaveType}
+                        options={leaveTypeOptions}
+                        placeholder="Select leave type"
+                        required
+                        onchange={handleLeaveTypeChange}>
+                    </lightning-combobox>
+
+                    <lightning-input
+                        type="date"
+                        name="fromDate"
+                        label="From Date"
+                        value={fromDate}
+                        required
+                        onchange={handleFromDateChange}>
+                    </lightning-input>
+
+                    <lightning-input
+                        type="date"
+                        name="toDate"
+                        label="To Date"
+                        value={toDate}
+                        required
+                        onchange={handleToDateChange}>
+                    </lightning-input>
+
+                    <lightning-textarea
+                        name="reason"
+                        label="Reason"
+                        value={reason}
+                        placeholder="Enter your reason for leave"
+                        required
+                        onchange={handleReasonChange}>
+                    </lightning-textarea>
+
+                </div>
+
+                <footer class="slds-modal__footer">
+                    <lightning-button
+                        label="Cancel"
+                        onclick={closeApplyLeaveModal}
+                        disabled={isSubmitting}>
+                    </lightning-button>
+
+                    <lightning-button
+                        label="Submit Request"
+                        variant="brand"
+                        onclick={handleSubmitLeave}
+                        disabled={isSubmitting}>
+                    </lightning-button>
+                </footer>
+
+            </div>
+        </section>
+
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
 </template>

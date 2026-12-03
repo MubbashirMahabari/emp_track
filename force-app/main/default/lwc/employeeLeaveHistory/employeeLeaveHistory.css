@@ -115,3 +115,22 @@
     width: 100%;
   }
 }
+
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.slds-modal__container {
+    max-width: 35rem;
+    width: 90%;
+}
+
+.slds-modal__content lightning-combobox,
+.slds-modal__content lightning-input,
+.slds-modal__content lightning-textarea {
+    display: block;
+    margin-bottom: 1rem;
+}
