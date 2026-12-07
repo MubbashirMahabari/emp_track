@@ -1,0 +1,33 @@
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) auto auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 35px 15px;
+  color: #706e6b;
+  background: #f8f9fb;
+  border-radius: 8px;
+  margin-top: 15px;
+}
+
+.slds-modal__container {
+  max-width: 45rem;
+  width: 90%;
+}
+
+.slds-modal__content lightning-input,
+.slds-modal__content lightning-combobox {
+  display: block;
+  margin-bottom: 12px;
+}
+
+@media screen and (max-width: 600px) {
+  .toolbar {
+    grid-template-columns: 1fr;
+  }
+}

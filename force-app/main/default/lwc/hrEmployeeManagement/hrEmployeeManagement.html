@@ -1,0 +1,207 @@
+<template>
+  <lightning-card title="HR Employee Management" icon-name="standard:people">
+    <div class="slds-p-around_medium">
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <lightning-input
+          type="search"
+          label="Search Employees"
+          placeholder="Search by name, code or email"
+          value={searchKey}
+          onchange={handleSearch}
+        >
+        </lightning-input>
+
+        <lightning-button
+          label="Refresh"
+          icon-name="utility:refresh"
+          onclick={handleRefresh}
+        >
+        </lightning-button>
+
+        <lightning-button
+          label="Add Employee"
+          variant="brand"
+          icon-name="utility:add"
+          onclick={openCreateModal}
+        >
+        </lightning-button>
+      </div>
+
+      <!-- Loading -->
+      <template lwc:if={isLoading}>
+        <lightning-spinner alternative-text="Loading employees" size="medium">
+        </lightning-spinner>
+      </template>
+
+      <!-- Error -->
+      <template lwc:if={errorMessage}>
+        <div
+          class="slds-notify slds-notify_alert slds-alert_error slds-m-vertical_medium"
+        >
+          {errorMessage}
+        </div>
+      </template>
+
+      <!-- Employee table -->
+      <template lwc:if={hasEmployees}>
+        <lightning-datatable
+          key-field="Id"
+          data={employees}
+          columns={columns}
+          hide-checkbox-column
+          onrowaction={handleRowAction}
+        >
+        </lightning-datatable>
+      </template>
+
+      <template lwc:else>
+        <template lwc:if={isLoaded}>
+          <div class="empty-state">No employees found.</div>
+        </template>
+      </template>
+    </div>
+  </lightning-card>
+
+  <!-- Employee Create/Edit Modal -->
+  <template lwc:if={isModalOpen}>
+    <section
+      role="dialog"
+      tabindex="-1"
+      aria-modal="true"
+      aria-labelledby="employee-modal-heading"
+      class="slds-modal slds-fade-in-open"
+    >
+      <div class="slds-modal__container">
+        <header class="slds-modal__header">
+          <lightning-button-icon
+            icon-name="utility:close"
+            alternative-text="Close"
+            variant="bare-inverse"
+            class="slds-modal__close"
+            onclick={closeModal}
+            disabled={isSaving}
+          >
+          </lightning-button-icon>
+
+          <h2 id="employee-modal-heading" class="slds-text-heading_medium">
+            {modalTitle}
+          </h2>
+        </header>
+
+        <div class="slds-modal__content slds-p-around_medium">
+          <lightning-input
+            name="employeeName"
+            label="Employee Name"
+            value={form.Employee_Name__c}
+            maxlength="50"
+            required
+            onchange={handleFieldChange}
+          >
+          </lightning-input>
+
+          <lightning-input
+            name="employeeCode"
+            label="Employee Code"
+            value={form.Employee_Code__c}
+            maxlength="10"
+            required
+            onchange={handleFieldChange}
+          >
+          </lightning-input>
+
+          <lightning-input
+            name="employeeEmail"
+            type="email"
+            label="Employee Email"
+            value={form.Employee_Email__c}
+            required
+            onchange={handleFieldChange}
+          >
+          </lightning-input>
+
+          <lightning-combobox
+            name="department"
+            label="Department"
+            value={form.Department__c}
+            options={departmentOptions}
+            placeholder="Select department"
+            onchange={handleFieldChange}
+          >
+          </lightning-combobox>
+
+          <lightning-input
+            name="jobTitle"
+            label="Job Title"
+            value={form.Job_Title__c}
+            maxlength="50"
+            onchange={handleFieldChange}
+          >
+          </lightning-input>
+
+          <lightning-input
+            name="joiningDate"
+            type="date"
+            label="Joining Date"
+            value={form.Joining_Date__c}
+            onchange={handleFieldChange}
+          >
+          </lightning-input>
+
+          <lightning-combobox
+            name="status"
+            label="Employment Status"
+            value={form.Status__c}
+            options={statusOptions}
+            placeholder="Select status"
+            onchange={handleFieldChange}
+          >
+          </lightning-combobox>
+
+          <lightning-combobox
+            name="manager"
+            label="Reporting Manager"
+            value={form.Manager__c}
+            options={userOptions}
+            placeholder="No manager assigned"
+            onchange={handleFieldChange}
+          >
+          </lightning-combobox>
+
+          <lightning-combobox
+            name="linkedUser"
+            label="Salesforce User (Optional)"
+            value={form.User__c}
+            options={userOptions}
+            placeholder="Link Salesforce User later"
+            onchange={handleFieldChange}
+          >
+          </lightning-combobox>
+
+          <p class="slds-text-color_weak slds-m-top_small">
+            A Salesforce User is optional and can be linked later.
+          </p>
+        </div>
+
+        <footer class="slds-modal__footer">
+          <lightning-button
+            label="Cancel"
+            onclick={closeModal}
+            disabled={isSaving}
+          >
+          </lightning-button>
+
+          <lightning-button
+            label={saveButtonLabel}
+            variant="brand"
+            onclick={handleSave}
+            disabled={isSaving}
+          >
+          </lightning-button>
+        </footer>
+      </div>
+    </section>
+
+    <div class="slds-backdrop slds-backdrop_open"></div>
+  </template>
+</template>

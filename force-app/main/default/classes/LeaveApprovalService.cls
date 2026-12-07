@@ -15,6 +15,7 @@ public without sharing class LeaveApprovalService {
       Leave_Request__c leaveRequest = [
         SELECT
           Id,
+          Name,
           Employee__c,
           Manager__c,
           From_Date__c,
@@ -53,6 +54,9 @@ public without sharing class LeaveApprovalService {
       leaveRequest.Decision_Date__c = Date.today();
 
       update as user leaveRequest;
+
+      // Send approval notification to employee
+      sendEmployeeNotification(leaveRequest, 'Approved');
 
       return leaveRequest;
     } catch (LeaveTrackerException e) {
@@ -99,7 +103,18 @@ public without sharing class LeaveApprovalService {
       }
 
       Leave_Request__c leaveRequest = [
-        SELECT Id, Manager__c, Status__c, Decision_Date__c
+        SELECT
+          Id,
+          Name,
+          Employee__c,
+          Manager__c,
+          From_Date__c,
+          To_Date__c,
+          Leave_Type__c,
+          Total_Days__c,
+          Status__c,
+          Manager_Comment__c,
+          Decision_Date__c
         FROM Leave_Request__c
         WHERE Id = :leaveRequestId
         WITH USER_MODE
@@ -125,6 +140,9 @@ public without sharing class LeaveApprovalService {
       leaveRequest.Decision_Date__c = Date.today();
 
       update as user leaveRequest;
+
+      // Send rejection notification to employee
+      sendEmployeeNotification(leaveRequest, 'Rejected');
 
       return leaveRequest;
     } catch (LeaveTrackerException e) {
@@ -279,5 +297,105 @@ public without sharing class LeaveApprovalService {
     balance.Used_Leave__c = currentUsed + requestedDays;
 
     update balance;
+  }
+
+  // -----------------------------------------
+  // Send Employee Email Notification
+  // -----------------------------------------
+
+  private static void sendEmployeeNotification(
+    Leave_Request__c leaveRequest,
+    String decision
+  ) {
+    try {
+      // Retrieve employee contact information
+      Employee__c employee = [
+        SELECT Id, Employee_Name__c, Employee_Email__c
+        FROM Employee__c
+        WHERE Id = :leaveRequest.Employee__c
+        LIMIT 1
+      ];
+
+      if (String.isBlank(employee.Employee_Email__c)) {
+        System.debug(
+          LoggingLevel.WARN,
+          'Employee email is missing. Notification not sent.'
+        );
+        return;
+      }
+
+      // Retrieve manager name
+      User manager = [
+        SELECT Name
+        FROM User
+        WHERE Id = :leaveRequest.Manager__c
+        LIMIT 1
+      ];
+
+      Messaging.SingleEmailMessage email = new Messaging.SingleEmailMessage();
+
+      email.setToAddresses(new List<String>{ employee.Employee_Email__c });
+
+      email.setSubject(
+        'Leave Request ' + decision + ' - ' + leaveRequest.Leave_Type__c
+      );
+
+      String body =
+        'Hello ' +
+        employee.Employee_Name__c +
+        ',\n\n' +
+        'Your leave request has been ' +
+        decision +
+        '.\n\n' +
+        'Leave Request Details:\n' +
+        '----------------------------------\n' +
+        'Request Number: ' +
+        leaveRequest.Name +
+        '\n' +
+        'Leave Type: ' +
+        leaveRequest.Leave_Type__c +
+        '\n' +
+        'From Date: ' +
+        String.valueOf(leaveRequest.From_Date__c) +
+        '\n' +
+        'To Date: ' +
+        String.valueOf(leaveRequest.To_Date__c) +
+        '\n' +
+        'Total Days: ' +
+        String.valueOf(leaveRequest.Total_Days__c) +
+        '\n' +
+        'Status: ' +
+        decision +
+        '\n' +
+        'Manager: ' +
+        manager.Name +
+        '\n';
+
+      if (decision == 'Rejected') {
+        body += 'Manager Comment: ' + leaveRequest.Manager_Comment__c + '\n';
+      }
+
+      body += '\nRegards,\n' + 'HR Team\n' + 'Employee Leave Tracker';
+
+      email.setPlainTextBody(body);
+
+      Messaging.SendEmailResult[] results = Messaging.sendEmail(
+        new List<Messaging.SingleEmailMessage>{ email }
+      );
+
+      if (!results[0].isSuccess()) {
+        for (Messaging.SendEmailError sendError : results[0].getErrors()) {
+          System.debug(
+            LoggingLevel.ERROR,
+            'Leave notification email failed: ' + sendError.getMessage()
+          );
+        }
+      }
+    } catch (Exception e) {
+      System.debug(
+        LoggingLevel.ERROR,
+        'Email notification error: ' + e.getMessage()
+      );
+    }
   }
 }
